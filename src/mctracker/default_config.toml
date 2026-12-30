@@ -1,0 +1,132 @@
+# Configuration de MC Playtime Tracker.
+# Copie de ce fichier : %APPDATA%\mc-tracker\config.toml (créée au premier lancement).
+# Tout ce qui est absent de ta config reprend la valeur par défaut ci-dessous.
+
+[tracker]
+# Lancer le tracker (icône dans la zone de notification) au démarrage de Windows.
+# Aussi réglable par la case du menu de l'icône ou `mctracker autostart on|off`.
+autostart = true
+poll_interval = 5            # secondes entre deux cycles
+gap_factor = 3               # écart > gap_factor × poll_interval (veille) -> segment coupé
+afk_threshold_minutes = 5    # aucune entrée clavier/souris depuis X min -> AFK
+afk_unfocused_minutes = 5    # fenêtre Minecraft pas au premier plan depuis X min -> AFK
+connect_timeout = 30         # s : "Connecting to" sans connexion TCP vers ce serveur -> abandon
+# Launchers dont le log ne dit pas quand on rejoint un serveur (Lunar 1.20) : le multi est alors
+# déduit de la table TCP du jeu (hors 80/443, boucle locale, IPv6 Cloudflare). Vide = désactivé.
+net_fallback_launchers = ["lunar"]
+
+[network]
+# Ports jamais pris pour la connexion au serveur (auth Mojang, skins, mises à jour de mods…)
+ignored_ports = [80, 443]
+
+[stats]
+include_afk = false          # le temps AFK compte-t-il dans le "temps de jeu réel" ?
+
+[dashboard]
+host = "127.0.0.1"
+port = 8765
+# Serveurs qui reçoivent les 3 couleurs de serveur (magenta, violet clair, anthracite), dans
+# cet ordre. Nom exact tel qu'affiché (casse ignorée) ; au-delà de 3, ignorés. Places libres
+# (liste vide ou incomplète) : les serveurs les plus joués. Les autres = « Autres », en gris.
+# Exemple : server_colors = ["2b2t.org", "amis.aternos.me", "mc.hypixel.net"]
+server_colors = []
+
+[aliases]
+# Noms affichés (CLI, dashboard, export, filtres --server). La base garde les noms d'origine :
+# retirer un alias rend l'ancien nom. Nom de gauche insensible à la casse. Les noms de
+# [dashboard] server_colors sont les noms affichés (après alias).
+[aliases.servers]
+# "202.36.95.102" = "Serveur de Max"
+[aliases.worlds]
+# Fusionner des mondes solo : chaque variante -> le même nom.
+# "DragonStone" = "Dragonstone"
+
+[logging]
+level = "INFO"
+max_bytes = 1_000_000
+backup_count = 3
+
+[logs.events]
+# Événements reconnus dans logs/latest.log. Chaque regex est cherchée dans la partie de la
+# ligne qui suit l'heure, ex. : [Render thread/INFO]: Connecting to 2b2t.org, 25565
+# Le premier événement qui correspond gagne (ordre fixe : celui de cette liste).
+# Validées sur les vrais logs (1.21.x Fabric/OptiFine, 26.2, Lunar). « Client thread » = vieilles versions.
+launch = [
+    '^\[main/INFO\]: Loading Minecraft (?P<mc>\S+) with (?P<loader>.+?) Loader (?P<loader_version>\S+)$',
+    '^\[main/INFO\]: Loading tweak class name (?P<loader>optifine)\.OptiFineTweaker$',
+]
+solo_start = ['^\[Server thread/INFO\]: Starting integrated minecraft server version ']
+# Nom du monde : premier "ServerLevel[<nom>]" (sauvegarde vanilla, ou mods comme Distant Horizons)
+solo_world = ['^\[Server thread/INFO\]: .*?ServerLevel\[(?P<world>[^\]]+)\]']
+solo_stop = ['^\[Server thread/INFO\]: Stopping server$']
+connect = ['^\[(?:Render|Client) thread/INFO\]: Connecting to (?P<host>[^,\s]+), (?P<port>\d+)$']
+# Transfert (1.20.5+, ex. Aternos) : la connexion suivante garde le nom du serveur d'origine
+transfer = ['^\[(?:Render|Client) thread/WARN\]: Client disconnected with reason: Transferred to another server$']
+disconnect = ['^\[(?:Render|Client) thread/WARN\]: Client disconnected with reason: (?P<reason>.*)$']
+# 2b2t : "Position in queue" n'est jamais logué ; la file va de "Queued" à "Connected"
+queue_start = [
+    '^\[(?:Render|Client) thread/INFO\]: (?:\[System\] )?\[CHAT\] Queued for server (?P<target>\S+?)\.$',
+    '^\[(?:Render|Client) thread/INFO\]: (?:\[System\] )?\[CHAT\] You are already queued to server (?P<target>\S+?)\.$',
+]
+queue_end = ['^\[(?:Render|Client) thread/INFO\]: (?:\[System\] )?\[CHAT\] Connected to the server\.$']
+# Preuves qu'une connexion a réussi, pour l'import (en live, c'est la connexion TCP qui fait
+# foi) : les serveurs envoient les progrès juste après la connexion (Hypixel non : on prend
+# alors la première ligne de chat). Le contenu du chat n'est jamais capturé.
+join = [
+    '^\[(?:Render|Client) thread/INFO\]: Loaded \d+ advancements$',
+    '^\[(?:Render|Client) thread/INFO\]: (?:\[System\] )?\[CHAT\] ',
+]
+game_stop = ['^\[(?:Render|Client) thread/INFO\]: Stopping!$']
+
+[import]
+# Import des anciens logs (logs/AAAA-MM-JJ-N.log.gz, et latest.log d'un jeu fermé).
+# `mctracker import --dry-run` montre ce qui serait importé ; `mctracker import` importe.
+# auto : au démarrage du tracker (et peu après chaque lancement du jeu), importer les logs
+# pas encore vus. Ne s'active qu'après un premier `mctracker import` manuel.
+auto = true
+# Aucune ligne de log pendant plus de X min, jeu ouvert : jeu laissé ouvert sans y toucher,
+# ou PC en veille. silence = "afk" : compté comme AFK (exclu du temps de jeu sauf
+# include_afk) ; "hole" : pas compté du tout ; "count" : compté normalement (AFK inconnu).
+# 60 min : cassure mesurée sur les vrais logs (en dessous, souvent du vrai jeu, surtout en solo
+# où le jeu logue très peu ; au-delà, peu de silences mais longs : AFK, nuits).
+silence_minutes = 60
+silence = "afk"
+# "Connecting to" sans preuve de connexion (voir `join`) au bout de X s : tentative ratée.
+confirm_timeout = 120
+# Première ligne d'un lancement du jeu. Un fichier qui ne commence pas ainsi est la suite de
+# la partie du fichier précédent (log4j coupe latest.log à minuit, jeu ouvert).
+boot_lines = [
+    '^\[main/',
+    '^\[Datafixer Bootstrap/',
+    '^\[Client thread/INFO\]: Setting user: ',
+]
+
+[detection]
+java_process_names = ["java.exe", "javaw.exe", "java", "javaw"]
+
+[discovery]
+auto = true
+# Dossiers d'instances recherchés automatiquement (%VAR% développées, * accepté).
+# Un dossier est retenu s'il contient logs/, saves/, mods/ ou options.txt.
+globs = [
+    '%APPDATA%/.minecraft',
+    '%APPDATA%/ModrinthApp/profiles/*',
+    '%USERPROFILE%/curseforge/minecraft/Instances/*',
+    '%APPDATA%/PrismLauncher/instances/*/.minecraft',
+    '%APPDATA%/PrismLauncher/instances/*/minecraft',
+    '%APPDATA%/PolyMC/instances/*/.minecraft',
+    '%APPDATA%/PolyMC/instances/*/minecraft',
+    '%APPDATA%/ATLauncher/instances/*',
+    '%APPDATA%/gdlauncher_carbon/data/instances/*/instance',
+    '%APPDATA%/gdlauncher_next/instances/*',
+    '%USERPROFILE%/.lunarclient/profiles/*',
+    '%USERPROFILE%/.lunarclient/offline/multiver',
+]
+# Les gameDir personnalisés des profils du launcher officiel
+# (%APPDATA%\.minecraft\launcher_profiles.json) sont ajoutés automatiquement.
+
+# Instances ajoutées à la main (prioritaires sur la détection auto) :
+# [[instances]]
+# path = 'D:\Jeux\MonInstance'
+# name = "Mon instance"
+# launcher = "az"

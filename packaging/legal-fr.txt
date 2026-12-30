@@ -1,0 +1,5 @@
+﻿Grindmeter est un outil indépendant qui compte ton temps de jeu Minecraft Java, sur ton PC.
+
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+
+(Grindmeter n'est pas un produit officiel Minecraft. Il n'est ni approuvé par Mojang ou Microsoft, ni associé à eux.)

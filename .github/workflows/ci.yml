@@ -1,0 +1,65 @@
+# Tests (Ubuntu + Windows) puis construction de l'installeur (Windows).
+# Déclenchement volontairement limité (minutes Actions limitées sur un dépôt privé) :
+# à la main, et sur push vers v2 uniquement.
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [v2, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - uses: actions/setup-node@v4        # test_timefmt exécute timefmt.js avec node
+        with:
+          node-version: "20"
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest -q --no-header -p no:cacheprovider
+
+  installer:
+    name: Installeur (windows-latest)
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: python -m pip install -e ".[dev,build]"
+      - name: Inno Setup (installé si absent de l'image)
+        shell: pwsh
+        run: |
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { choco install innosetup --no-progress -y }
+      - name: Construire Grindmeter-setup.exe (jamais exécuté)
+        run: python packaging/build.py
+      - name: Smoke test de l'exe (--version / --selftest uniquement)
+        run: python -m pytest -q --no-header -p no:cacheprovider tests/test_packaged_smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Grindmeter-setup
+          path: release/Grindmeter-setup.exe
+          if-no-files-found: error
+          retention-days: 14

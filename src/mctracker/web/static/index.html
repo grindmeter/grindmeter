@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temps de jeu Minecraft</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="brand-mark.svg" type="image/svg+xml">
+</head>
+<body>
+<nav id="tabs" class="tabs" role="tablist" hidden></nav>
+<div class="page" id="pane-home" hidden></div>
+<div class="page" id="pane-settings" hidden></div>
+<div class="page" id="pane-privacy" hidden></div>
+<div class="page" id="pane-about" hidden></div>
+<div id="wizard-root"></div>
+<div id="dialog-root"></div>
+<div class="page" id="pane-stats">
+  <header class="top">
+    <div>
+      <h1 data-i18n="title">Temps de jeu Minecraft</h1>
+      <p class="sub" id="subtitle">Chargement…</p>
+    </div>
+    <div class="top-right">
+      <span id="live" class="live" hidden></span>
+      <span id="demo-badge" class="demo-badge" hidden data-i18n="demo_badge">Démo · données fictives</span>
+    </div>
+  </header>
+
+  <div id="demo-banner" class="banner" hidden data-i18n="demo_banner">Base de démonstration générée en mémoire : rien ne vient de ta vraie base et rien n'y est écrit.</div>
+
+  <form class="filters" id="filters">
+    <div class="seg" role="radiogroup" aria-label="Période" data-i18n-aria="period" id="period">
+      <button type="button" data-days="7" data-i18n="days_7">7 j</button>
+      <button type="button" data-days="30" data-i18n="days_30">30 j</button>
+      <button type="button" data-days="90" data-i18n="days_90">90 j</button>
+      <button type="button" data-days="365" data-i18n="days_365">1 an</button>
+      <button type="button" data-days="" data-i18n="days_all">Tout</button>
+      <button type="button" data-days="custom" data-i18n="days_custom">Dates…</button>
+    </div>
+    <span class="custom" id="custom" hidden>
+      <input type="date" id="since" aria-label="Du" data-i18n-aria="from"> → <input type="date" id="until" aria-label="Au" data-i18n-aria="to">
+    </span>
+    <label class="field"><span data-i18n="instance">Instance</span>
+      <select id="instance"><option value="">Toutes</option></select>
+    </label>
+    <label class="field"><span data-i18n="server">Serveur</span>
+      <select id="server"><option value="">Tous</option></select>
+    </label>
+    <label class="toggle">
+      <input type="checkbox" id="include-afk">
+      <span class="track" aria-hidden="true"></span>
+      <span data-i18n="count_afk">Compter l'AFK</span>
+    </label>
+    <button type="button" class="btn small" id="export-csv" hidden>Exporter (CSV)</button>
+    <span class="hint" id="export-status" role="status" aria-live="polite"></span>
+  </form>
+
+  <div id="error" class="error" hidden></div>
+
+  <section class="kpis" id="kpis" aria-label="Totaux" data-i18n-aria="totals"></section>
+
+  <section class="card wide">
+    <div class="card-head">
+      <h2 data-i18n="timeline_title">Évolution du temps de jeu</h2>
+      <p class="hint" id="timeline-hint"></p>
+    </div>
+    <div class="legend" id="timeline-legend"></div>
+    <div class="chart tall"><canvas id="timeline"></canvas></div>
+    <details class="data-table"><summary data-i18n="show_data">Voir les données</summary><div id="timeline-table"></div></details>
+  </section>
+
+  <section class="card wide">
+    <div class="card-head">
+      <h2 data-i18n="split_title">Où passe le temps de jeu lancé</h2>
+      <p class="hint" data-i18n="split_hint">Solo et multi forment le temps de jeu ; la file et les menus sont toujours à part.</p>
+    </div>
+    <div id="split"></div>
+  </section>
+
+  <div class="grid two">
+    <section class="card">
+      <div class="card-head"><h2 data-i18n="days_played">Jours joués</h2><p class="hint" id="cal-hint"></p></div>
+      <div id="calendar" class="calendar"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2 data-i18n="hours_title">Quand je joue</h2><p class="hint" data-i18n="hours_hint">Temps de jeu par jour de la semaine et par heure</p></div>
+      <div id="hours" class="hours"></div>
+    </section>
+  </div>
+
+  <section class="card wide" id="servers-card">
+    <div class="card-head">
+      <h2 data-i18n="servers_title">Serveurs</h2>
+      <p class="hint" data-i18n="servers_hint">Une connexion = de l'arrivée (file comprise) au départ du serveur. Clique une ligne pour ne voir que ce serveur.</p>
+    </div>
+    <div class="legend" id="servers-legend"></div>
+    <div class="chart"><canvas id="server-evolution"></canvas></div>
+    <div class="table-wrap"><table class="table" id="servers-table"></table></div>
+  </section>
+
+  <div class="grid two">
+    <section class="card">
+      <div class="card-head"><h2 data-i18n="by_instance">Par instance</h2><p class="hint" data-i18n="playtime">Temps de jeu</p></div>
+      <div id="by-instance" class="hbars"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2 data-i18n="worlds_title">Mondes solo</h2><p class="hint" data-i18n="playtime">Temps de jeu</p></div>
+      <div id="by-world" class="hbars"></div>
+    </section>
+  </div>
+
+  <section class="card wide">
+    <div class="card-head"><h2 data-i18n="sessions">Sessions</h2><p class="hint" id="sessions-hint"></p></div>
+    <div class="table-wrap"><table class="table" id="sessions-table"></table></div>
+  </section>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<footer class="app-legal" id="app-legal" lang="en">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</footer>
+<script src="chart.umd.min.js"></script>
+<script src="timefmt.js"></script>
+<script src="statsi18n.js"></script>
+<script src="app.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

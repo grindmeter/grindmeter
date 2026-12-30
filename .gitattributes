@@ -1,0 +1,10 @@
+# Notes internes : absentes de la copie publique (`git archive`, tools/public_snapshot.py)
+CLAUDE.md export-ignore
+docs/RAPPORT-JOUR.md export-ignore
+docs/RAPPORT-NUIT.md export-ignore
+docs/DECISIONS.md export-ignore
+docs/DECISIONS-NUIT.md export-ignore
+docs/DETTE.md export-ignore
+docs/FREEMIUM.md export-ignore
+docs/TESTS-A-FAIRE.md export-ignore
+docs/SORTIE-PUBLIQUE.md export-ignore

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mctracker"
+version = "0.2.0"
+description = "Tracker de temps de jeu Minecraft Java (Windows), indépendant du launcher"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "psutil>=6.0",
+    "dnspython>=2.6",   # enregistrements SRV _minecraft._tcp (matching du serveur)
+    "pystray>=0.19",    # icône dans la zone de notification
+    "pillow>=11",       # dessin des icônes (pystray)
+    "cryptography>=42", # licence : signature Ed25519 vérifiée hors ligne
+    "pywebview>=6.0; sys_platform == 'win32'",   # fenêtre unique (WebView2)
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "flask>=3.0"]     # flask : `mctime dashboard` (dev seulement, absent de l'exe)
+build = ["pyinstaller>=6"]
+
+[project.scripts]
+mctracker = "mctracker.cli_tracker:main"
+mctime = "mctracker.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mctracker = ["default_config.toml", "web/static/*", "locales/*.json", "legacy_v01_defaults.toml", "icons/*.ico"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
